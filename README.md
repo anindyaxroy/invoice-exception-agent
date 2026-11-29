@@ -69,6 +69,30 @@ Seed 42, 500 invoices, default policy. Regenerate with `invoice-agent demo`.
 - Real invoices combine several problems, have multiple lines, tax, rounding and messy master data. None of that is modelled.
 - There is one seed in the headline. The tests run others, but this is not a variance study.
 
+## Real-data check: BPI Challenge 2019
+
+The agent cannot run end to end on [BPI Challenge 2019](https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1) (van Dongen, 4TU.ResearchData), a real purchase-to-pay event log, because the log has no invoice quantity or unit price. What it can test is one rule: no goods receipt, no release. `benchmarks/bpic2019_receipt_check.py` asks, for every invoice receipt, whether a goods receipt was already recorded in the same purchase-order item. Full output: [docs/bpic2019-receipt-check.md](docs/bpic2019-receipt-check.md). The log itself is not in this repository.
+
+228,760 invoice receipts across 251,734 purchase-order items:
+
+| Finding | Number |
+|---|---|
+| Invoice receipts on 3-way-match "invoice before GR" items that arrived before any goods receipt (the agent would hold these) | 16,916 of 209,128 (8.1%) |
+| Of those, goods receipt recorded later | 97.8%, median 1.2 days later |
+| Of those, payment block removed later | 96.0% |
+| Cleared 3-way-match items with no goods receipt recorded at clearing time (the rule would have stopped these) | 735 of 183,374 (0.4%) |
+| Invoice receipts on 2-way-match items, where no goods receipt is expected (the agent has no 2-way mode and would hold all of them wrongly) | 695 of 228,760 (0.3%) |
+
+What this means for the design: a hold is usually temporary. In the real process the goods arrive within days and the invoice is released, so held invoices need to be re-evaluated when a receipt is recorded. The agent currently makes one pass.
+
+Limits:
+
+- The log has no label saying which invoices should have been held. These numbers show how often the rule applies and what the process did next. They are not an accuracy measure.
+- The 735 payments are candidates to inspect, not proven violations. A receipt may have been recorded another way or cancelled.
+- "Cleared later" means a clearing event followed the invoice receipt in the same item, not necessarily that this invoice was the one cleared.
+- 318 of 1,595,923 events (0.02%) are dated before 2018, the earliest in 1948. Events inside every item are in chronological order, so the check is not affected.
+- Service entry sheets were also checked. No invoice receipt relied on one in place of a goods receipt in this log.
+
 ## Your own data
 
 `invoice-agent run --data <dir> --out <dir>` reads three CSV files from `<dir>`. If a `labels.csv` is present it also scores the run.
@@ -84,6 +108,9 @@ Invoices are processed in file order, and the first occurrence of an invoice num
 
 ## Roadmap
 
+- [ ] Re-evaluate held invoices when a goods receipt is recorded (see the BPI Challenge 2019 check)
+- [ ] Two-way match mode for items that need no goods receipt
+- [ ] Checks for changed vendor bank details, invoice dates before the order date, and invoice vendor differing from the order's vendor
 - [ ] Multi-line invoices and several invoices per purchase order
 - [ ] Tax, rounding and unit-of-measure handling
 - [ ] LLM-backed judge behind the `Judge` protocol, with Verify unchanged
