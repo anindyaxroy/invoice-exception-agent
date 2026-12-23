@@ -129,3 +129,7 @@ pytest
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Camunda 8 version
+
+The same exception process as a BPMN model with a DMN verify step: [camunda/](camunda/README.md). Design prototype, not yet run on a cluster.

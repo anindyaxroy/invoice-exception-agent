@@ -1,0 +1,42 @@
+{
+  "type": "default",
+  "id": "invoice-decision",
+  "schemaVersion": 18,
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "components": [
+    {
+      "type": "text",
+      "id": "t1",
+      "text": "## Invoice {{invoiceId}}\nReasons: {{reasons}}\n\nAgent findings: {{agent.responseText}}"
+    },
+    {
+      "type": "radio",
+      "id": "r1",
+      "key": "clerkDecision",
+      "label": "Decision",
+      "validate": {
+        "required": true
+      },
+      "values": [
+        {
+          "label": "Release payment",
+          "value": "release"
+        },
+        {
+          "label": "Return to supplier",
+          "value": "return"
+        }
+      ]
+    },
+    {
+      "type": "textarea",
+      "id": "c1",
+      "key": "clerkComment",
+      "label": "Why",
+      "validate": {
+        "required": true
+      }
+    }
+  ]
+}
